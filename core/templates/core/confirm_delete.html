@@ -1,0 +1,56 @@
+{% extends 'core/base.html' %}
+{% block title %}Delete Model — MLDeploy{% endblock %}
+{% block page_title %}Delete Model{% endblock %}
+{% block topbar_actions %}
+  <a href="{% url 'model_detail' model.pk %}" class="btn btn-outline-accent btn-sm">
+    <i class="bi bi-arrow-left me-1"></i> Cancel
+  </a>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6 col-lg-5">
+    <div class="card" style="border-color: rgba(239,68,68,0.3);">
+      <div class="card-body" style="padding: 40px; text-align: center;">
+        <div style="
+          width: 72px; height: 72px;
+          background: rgba(239,68,68,0.1);
+          border: 2px solid rgba(239,68,68,0.3);
+          border-radius: 50%;
+          display: flex; align-items: center; justify-content: center;
+          font-size: 32px; margin: 0 auto 24px;
+        ">🗑️</div>
+
+        <h4 style="font-weight: 700; margin-bottom: 8px;">Delete Model?</h4>
+        <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 8px;">
+          You are about to permanently delete:
+        </p>
+        <div style="background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 24px;">
+          <div style="font-weight: 700; font-size: 16px;">{{ model.name }}</div>
+          <div style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">{{ model.file_type|upper }} • Uploaded {{ model.uploaded_at|timesince }} ago</div>
+          {% if model.accuracy %}
+          <div style="font-size: 13px; color: #10b981; margin-top: 4px;">Accuracy: {{ model.accuracy|floatformat:2 }}%</div>
+          {% endif %}
+        </div>
+
+        <div style="background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.2); border-radius: 8px; padding: 12px; margin-bottom: 24px; font-size: 13px; color: #ef4444; text-align: left;">
+          <i class="bi bi-exclamation-triangle me-2"></i>
+          This will permanently delete the model file, analysis results, and all deployment records. This action cannot be undone.
+        </div>
+
+        <div class="d-flex gap-3">
+          <a href="{% url 'model_detail' model.pk %}" class="btn btn-outline-accent flex-fill">
+            Keep Model
+          </a>
+          <form method="post" class="flex-fill">
+            {% csrf_token %}
+            <button type="submit" class="btn w-100" style="background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.4); color: #ef4444; font-weight: 600; border-radius: 8px; padding: 10px;">
+              <i class="bi bi-trash me-1"></i>Delete Permanently
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

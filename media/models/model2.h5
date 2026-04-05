@@ -1,0 +1,68 @@
+import tensorflow as tf
+from tensorflow.keras import layers, models
+
+# 1. Define Architecture 
+model = models.Sequential([
+    layers.Input(shape=(5,), name="dense_input"),
+    layers.Dense(10, activation='relu', name='dense'),
+    layers.Dense(1, activation='linear', name='dense_1')
+])
+
+# 2. Configure Optimizer 
+optimizer = tf.keras.optimizers.Adam(
+    learning_rate=0.0010000000474974513,
+    beta_1=0.9,
+    beta_2=0.999,
+    epsilon=1e-07
+)
+
+# 3. Compile Model [cite: 20]
+model.compile(
+    optimizer=optimizer,
+    loss='mse'
+)
+
+# Display Summary
+model.summary()
+import json
+
+model_config = {
+    "model_architecture": {
+        "name": "Sequential",
+        "layers": [
+            {
+                "name": "dense_input",
+                "type": "Input",
+                "shape": [5]
+            },
+            {
+                "name": "dense",
+                "type": "Dense",
+                "units": 10,
+                "activation": "relu"
+            },
+            {
+                "name": "dense_1",
+                "type": "Dense",
+                "units": 1,
+                "activation": "linear"
+            }
+        ]
+    },
+    "optimizer": {
+        "class_name": "Adam",
+        "config": {
+            "learning_rate": 0.0010000000474974513,
+            "beta_1": 0.9,
+            "beta_2": 0.999,
+            "epsilon": 1e-07
+        }
+    },
+    "compile_args": {
+        "loss": "mse",
+        "metrics": []
+    }
+}
+
+json_output = json.dumps(model_config, indent=4)
+print(json_output)

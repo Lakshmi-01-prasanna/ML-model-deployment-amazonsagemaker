@@ -1,0 +1,204 @@
+{% extends 'core/base.html' %}
+{% load core_tags %}
+{% block title %}{{ model.name }} — MLDeploy{% endblock %}
+{% block page_title %}{{ model.name }}{% endblock %}
+{% block topbar_actions %}
+  <a href="{% url 'model_list' %}" class="btn btn-outline-accent btn-sm">
+    <i class="bi bi-arrow-left me-1"></i> Models
+  </a>
+  {% if model.status == 'analyzed' or model.status == 'ready' %}
+  <a href="{% url 'deploy_model' model.pk %}" class="btn btn-primary btn-sm">
+    <i class="bi bi-lightning me-1"></i> Deploy to SageMaker
+  </a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Left: Model Info -->
+  <div class="col-lg-4">
+    <div class="card mb-4">
+      <div class="card-body" style="text-align: center; padding: 32px;">
+        <div style="
+          width: 72px; height: 72px;
+          background: linear-gradient(135deg, rgba(0,212,255,0.15), rgba(124,58,237,0.15));
+          border: 1px solid rgba(0,212,255,0.25);
+          border-radius: 16px;
+          display: flex; align-items: center; justify-content: center;
+          font-size: 32px; margin: 0 auto 16px;
+        ">🧠</div>
+        <h5 style="font-weight: 700; margin-bottom: 4px;">{{ model.name }}</h5>
+        <p style="font-size: 13px; color: var(--text-muted);">{{ model.description|default:"No description" }}</p>
+        <span class="badge-status badge-{{ model.status }}">{{ model.get_status_display }}</span>
+
+        <hr style="border-color: var(--border); margin: 20px 0;">
+
+        <div style="text-align: left;">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 12px;">
+            <span style="font-size: 12px; color: var(--text-muted);">File Type</span>
+            <span class="code-tag">{{ model.file_type|upper }}</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; margin-bottom: 12px;">
+            <span style="font-size: 12px; color: var(--text-muted);">Uploaded</span>
+            <span style="font-size: 13px;">{{ model.uploaded_at|date:"M d, Y" }}</span>
+          </div>
+          {% if model.s3_path %}
+          <div style="margin-top: 8px;">
+            <span style="font-size: 12px; color: var(--text-muted);">S3 Path</span>
+            <div class="code-tag" style="display: block; margin-top: 4px; font-size: 11px; word-break: break-all;">{{ model.s3_path }}</div>
+          </div>
+          {% endif %}
+        </div>
+
+        <div class="d-flex gap-2 mt-4">
+          {% if model.status == 'uploaded' %}
+          <a href="{% url 'analyze_model' model.pk %}" class="btn btn-primary btn-sm flex-fill">
+            <i class="bi bi-play-circle me-1"></i> Analyze
+          </a>
+          {% elif model.status == 'analyzed' or model.status == 'ready' %}
+          <a href="{% url 'deploy_model' model.pk %}" class="btn btn-primary btn-sm flex-fill">
+            <i class="bi bi-lightning me-1"></i> Deploy
+          </a>
+          {% endif %}
+          <form method="post" action="{% url 'delete_model' model.pk %}" class="flex-fill" onsubmit="return confirm('Delete this model?')">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger-soft btn-sm w-100">
+              <i class="bi bi-trash me-1"></i> Delete
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dataset Info -->
+    {% if model.dataset_info %}
+    <div class="card">
+      <div class="card-header"><i class="bi bi-database me-2" style="color: var(--accent);"></i>Dataset Info</div>
+      <div class="card-body">
+        {% for key, val in model.dataset_info.items %}
+        <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border);">
+          <span style="font-size: 12px; color: var(--text-muted); text-transform: capitalize;">{{ key|replace:"_: " }}</span>
+          <span style="font-size: 13px; font-weight: 500;">{{ val }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Right: Metrics + Graphs -->
+  <div class="col-lg-8">
+    <!-- Metrics -->
+    {% if model.accuracy %}
+    <div class="card mb-4">
+      <div class="card-header"><i class="bi bi-speedometer2 me-2" style="color: var(--accent);"></i>Performance Metrics</div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-6 col-md-3">
+            <div style="background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 10px; padding: 18px; text-align: center;">
+              <div style="font-size: 26px; font-weight: 700; color: #10b981; font-family: 'JetBrains Mono', monospace;">
+                {{ model.accuracy|percentage|floatformat:1 }}%
+              </div>
+              <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Accuracy</div>
+              <div class="metric-bar mt-2"><div class="metric-fill" style="width: {% widthratio model.accuracy 1 100 %}%;"></div></div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div style="background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 10px; padding: 18px; text-align: center;">
+              <div style="font-size: 26px; font-weight: 700; color: #00d4ff; font-family: 'JetBrains Mono', monospace;">
+                {% if model.precision %}{{ model.precision|percentage|floatformat:1 }}%{% else %}—{% endif %}
+              </div>
+              <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Precision</div>
+              {% if model.precision %}<div class="metric-bar mt-2"><div class="metric-fill" style="width: {% widthratio model.precision 1 100 %}%;"></div></div>{% endif %}
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div style="background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 10px; padding: 18px; text-align: center;">
+              <div style="font-size: 26px; font-weight: 700; color: #a78bfa; font-family: 'JetBrains Mono', monospace;">
+                {% if model.recall %}{{ model.recall|percentage|floatformat:1 }}%{% else %}—{% endif %}
+              </div>
+              <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Recall</div>
+              {% if model.recall %}<div class="metric-bar mt-2"><div class="metric-fill" style="width: {% widthratio model.recall 1 100 %}%;"></div></div>{% endif %}
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div style="background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 10px; padding: 18px; text-align: center;">
+              <div style="font-size: 26px; font-weight: 700; color: #f59e0b; font-family: 'JetBrains Mono', monospace;">
+                {% if model.f1_score %}{{ model.f1_score|percentage|floatformat:1 }}%{% else %}—{% endif %}
+              </div>
+              <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">F1 Score</div>
+              {% if model.f1_score %}<div class="metric-bar mt-2"><div class="metric-fill" style="width: {% widthratio model.f1_score 1 100 %}%;"></div></div>{% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Graphs -->
+    {% if model.graph_path %}
+    <div class="card mb-4">
+      <div class="card-header"><i class="bi bi-graph-up me-2" style="color: var(--accent);"></i>Training Curves</div>
+      <div class="card-body" style="padding: 16px;">
+        <img src="/media/{{ model.graph_path }}" alt="Accuracy Graph" class="img-fluid" style="border-radius: 8px; width: 100%;">
+      </div>
+    </div>
+    {% endif %}
+
+    {% if model.confusion_matrix_path %}
+    <div class="card mb-4">
+      <div class="card-header"><i class="bi bi-grid me-2" style="color: var(--accent);"></i>Confusion Matrix</div>
+      <div class="card-body" style="padding: 16px; text-align: center;">
+        <img src="/media/{{ model.confusion_matrix_path }}" alt="Confusion Matrix" style="max-width: 500px; width: 100%; border-radius: 8px;">
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Deployments -->
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-lightning me-2" style="color: #10b981;"></i>Deployment History</span>
+        {% if model.status == 'analyzed' or model.status == 'deployed' %}
+        <a href="{% url 'deploy_model' model.pk %}" class="btn btn-outline-accent btn-sm">+ Deploy Again</a>
+        {% endif %}
+      </div>
+      <div class="card-body" style="padding: 0;">
+        {% if deployments %}
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Endpoint Name</th>
+              <th>Status</th>
+              <th>Instance</th>
+              <th>Region</th>
+              <th>Deployed</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for dep in deployments %}
+            <tr>
+              <td>
+                <div class="mono" style="font-size: 13px; color: var(--accent);">{{ dep.endpoint_name }}</div>
+                {% if dep.endpoint_url %}
+                <div style="font-size: 11px; color: var(--text-muted);">{{ dep.endpoint_url|truncatechars:50 }}</div>
+                {% endif %}
+              </td>
+              <td><span class="badge-status badge-{{ dep.status }}">{{ dep.status }}</span></td>
+              <td><span class="code-tag">{{ dep.instance_type }}</span></td>
+              <td style="font-size: 13px; color: var(--text-muted);">{{ dep.region }}</td>
+              <td style="font-size: 13px; color: var(--text-muted);">{{ dep.deployed_at|timesince }} ago</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="text-center py-4" style="color: var(--text-muted);">
+          <i class="bi bi-cloud" style="font-size: 32px; opacity: 0.3;"></i>
+          <p style="font-size: 13px; margin-top: 8px;">Not yet deployed</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

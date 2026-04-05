@@ -1,0 +1,229 @@
+{% extends 'core/base.html' %}
+{% block title %}Dashboard — MLDeploy{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-icon" style="background: rgba(0,212,255,0.1); color: var(--accent);">
+        <i class="bi bi-cpu"></i>
+      </div>
+      <div class="stat-label">Total Models</div>
+      <div class="stat-value" style="color: var(--accent);">{{ stats.total_models }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-icon" style="background: rgba(16,185,129,0.1); color: #10b981;">
+        <i class="bi bi-lightning-charge"></i>
+      </div>
+      <div class="stat-label">Live Endpoints</div>
+      <div class="stat-value" style="color: #10b981;">{{ stats.deployed }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-icon" style="background: rgba(124,58,237,0.1); color: #a78bfa;">
+        <i class="bi bi-graph-up"></i>
+      </div>
+      <div class="stat-label">Avg Accuracy</div>
+      <div class="stat-value" style="color: #a78bfa;">{% if stats.avg_accuracy %}{{ stats.avg_accuracy }}%{% else %}—{% endif %}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-icon" style="background: rgba(245,158,11,0.1); color: #f59e0b;">
+        <i class="bi bi-cloud-upload"></i>
+      </div>
+      <div class="stat-label">Total Deployments</div>
+      <div class="stat-value" style="color: #f59e0b;">{{ stats.total_deployments }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Accuracy Chart -->
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-bar-chart me-2" style="color: var(--accent);"></i>Model Accuracy Comparison</span>
+      </div>
+      <div class="card-body">
+        {% if acc_chart_labels != '[]' %}
+        <canvas id="accuracyChart" height="220"></canvas>
+        {% else %}
+        <div class="text-center py-5" style="color: var(--text-muted);">
+          <i class="bi bi-bar-chart" style="font-size: 40px; opacity: 0.3;"></i>
+          <p class="mt-3 mb-3">No analyzed models yet</p>
+          <a href="{% url 'upload_model' %}" class="btn-outline-accent btn btn-sm">Upload & Analyze</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Activity -->
+  <div class="col-lg-5">
+    <div class="card" style="height: 100%;">
+      <div class="card-header">
+        <i class="bi bi-activity me-2" style="color: var(--accent);"></i>Recent Activity
+      </div>
+      <div class="card-body" style="padding: 16px 22px;">
+        {% for act in recent_activity %}
+        <div class="activity-item">
+          <div class="activity-dot" style="
+            {% if act.action == 'upload' %}background: rgba(0,212,255,0.12); color: #00d4ff;
+            {% elif act.action == 'analyze' %}background: rgba(245,158,11,0.12); color: #f59e0b;
+            {% elif act.action == 'deploy' %}background: rgba(16,185,129,0.12); color: #10b981;
+            {% elif act.action == 'delete' %}background: rgba(239,68,68,0.12); color: #ef4444;
+            {% else %}background: rgba(148,163,184,0.12); color: #94a3b8;{% endif %}">
+            <i class="bi bi-{% if act.action == 'upload' %}cloud-upload{% elif act.action == 'analyze' %}graph-up{% elif act.action == 'deploy' %}lightning{% elif act.action == 'delete' %}trash{% else %}person{% endif %}"></i>
+          </div>
+          <div>
+            <div class="activity-text">{{ act.description }}</div>
+            <div class="activity-time">{{ act.timestamp|timesince }} ago</div>
+          </div>
+        </div>
+        {% empty %}
+        <div style="text-align: center; padding: 40px; color: var(--text-muted);">
+          <i class="bi bi-clock-history" style="font-size: 32px; opacity: 0.3;"></i>
+          <p class="mt-2 mb-0" style="font-size: 13px;">No activity yet</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Models -->
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-cpu me-2" style="color: var(--accent);"></i>Recent Models</span>
+        <a href="{% url 'model_list' %}" class="btn btn-outline-accent btn-sm">View All</a>
+      </div>
+      <div class="card-body" style="padding: 0;">
+        {% if recent_models %}
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Model Name</th>
+              <th>Status</th>
+              <th>Accuracy</th>
+              <th>Uploaded</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in recent_models %}
+            <tr>
+              <td>
+                <div style="font-weight: 600; font-size: 14px;">{{ m.name }}</div>
+                <div style="font-size: 11px; color: var(--text-muted);" class="mono">{{ m.file_type|upper }} model</div>
+              </td>
+              <td><span class="badge-status badge-{{ m.status }}">{{ m.get_status_display }}</span></td>
+              <td>
+                {% if m.accuracy %}
+                <span class="mono" style="color: #10b981; font-size: 13px;">{{ m.accuracy|floatformat:1 }}%</span>
+                {% else %}<span style="color: var(--text-muted);">—</span>{% endif %}
+              </td>
+              <td style="color: var(--text-muted); font-size: 13px;">{{ m.uploaded_at|timesince }} ago</td>
+              <td><a href="{% url 'model_detail' m.pk %}" class="btn btn-outline-accent btn-sm">View</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="text-center py-5" style="color: var(--text-muted);">
+          <i class="bi bi-cpu" style="font-size: 40px; opacity: 0.3;"></i>
+          <p class="mt-3 mb-3">No models uploaded yet</p>
+          <a href="{% url 'upload_model' %}" class="btn btn-primary btn-sm">Upload your first model</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Active Deployments -->
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header">
+        <i class="bi bi-lightning-charge me-2" style="color: #10b981;"></i>Active Endpoints
+      </div>
+      <div class="card-body" style="padding: 12px;">
+        {% for dep in deployments %}
+        <div style="background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 10px;">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+            <div>
+              <div style="font-size: 13px; font-weight: 600;">{{ dep.model.name }}</div>
+              <div class="mono" style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">{{ dep.endpoint_name }}</div>
+            </div>
+            <span class="badge-status badge-{{ dep.status }}">{{ dep.status }}</span>
+          </div>
+          <div style="margin-top: 10px; font-size: 11px; color: var(--text-muted);">
+            <i class="bi bi-hdd-rack me-1"></i>{{ dep.instance_type }}
+            <span class="ms-2"><i class="bi bi-geo-alt me-1"></i>{{ dep.region }}</span>
+          </div>
+        </div>
+        {% empty %}
+        <div style="text-align: center; padding: 30px; color: var(--text-muted);">
+          <i class="bi bi-cloud" style="font-size: 32px; opacity: 0.3;"></i>
+          <p style="font-size: 13px; margin-top: 10px;">No active deployments</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+{% if acc_chart_labels != '[]' %}
+const ctx = document.getElementById('accuracyChart').getContext('2d');
+new Chart(ctx, {
+  type: 'bar',
+  data: {
+    labels: {{ acc_chart_labels|safe }},
+    datasets: [{
+      label: 'Accuracy (%)',
+      data: {{ acc_chart_data|safe }},
+      backgroundColor: {{ acc_chart_bg_colors|safe }},
+      borderColor: {{ acc_chart_border_colors|safe }},
+      borderWidth: 2,
+      borderRadius: 6,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#1a1d2e',
+        borderColor: '#1e2a3a',
+        borderWidth: 1,
+        titleColor: '#e2e8f0',
+        bodyColor: '#94a3b8',
+        callbacks: { label: ctx => ` ${ctx.parsed.y}%` }
+      }
+    },
+    scales: {
+      y: {
+        min: 0, max: 100,
+        grid: { color: 'rgba(255,255,255,0.05)' },
+        ticks: { color: '#64748b', callback: v => v + '%' },
+        border: { color: '#1e2a3a' }
+      },
+      x: {
+        grid: { display: false },
+        ticks: { color: '#64748b' },
+        border: { color: '#1e2a3a' }
+      }
+    }
+  }
+});
+{% endif %}
+</script>
+{% endblock %}

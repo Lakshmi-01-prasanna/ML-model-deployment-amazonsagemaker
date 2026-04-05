@@ -1,0 +1,160 @@
+{% extends 'core/base.html' %}
+{% block title %}Upload Model — MLDeploy{% endblock %}
+{% block page_title %}Upload Model{% endblock %}
+{% block topbar_actions %}
+  <a href="{% url 'model_list' %}" class="btn btn-outline-accent btn-sm">
+    <i class="bi bi-arrow-left me-1"></i> Back to Models
+  </a>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header">
+        <i class="bi bi-cloud-upload me-2" style="color: var(--accent);"></i>Upload ML Model
+      </div>
+      <div class="card-body">
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+
+          <div class="mb-4">
+            <label class="form-label">Model Name</label>
+            {{ form.name }}
+            {% if form.name.errors %}<div style="color: #ef4444; font-size: 12px; margin-top: 4px;">{{ form.name.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label">Description <span style="color: var(--text-muted); font-weight: 400;">(optional)</span></label>
+            {{ form.description }}
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label">Model File</label>
+            <div id="dropzone" style="
+              border: 2px dashed var(--border);
+              border-radius: 12px;
+              padding: 40px;
+              text-align: center;
+              cursor: pointer;
+              transition: all 0.2s;
+              background: var(--bg-secondary);
+            " onclick="document.getElementById('id_file').click()">
+              <div id="drop-icon" style="font-size: 40px; color: var(--text-muted);">
+                <i class="bi bi-file-earmark-code"></i>
+              </div>
+              <div style="font-weight: 600; margin: 10px 0 6px; color: var(--text-primary);" id="drop-label">
+                Drop your model file here or <span style="color: var(--accent);">browse</span>
+              </div>
+              <div style="font-size: 12px; color: var(--text-muted);">Supports: .pkl · .joblib · .h5 · .keras · Max 500MB</div>
+            </div>
+            <div style="display: none;">{{ form.file }}</div>
+            {% if form.file.errors %}<div style="color: #ef4444; font-size: 12px; margin-top: 4px;">{{ form.file.errors.0 }}</div>{% endif %}
+            <div id="file-name" style="margin-top: 10px; font-size: 13px; color: #10b981; display: none;">
+              <i class="bi bi-check-circle me-1"></i><span></span>
+            </div>
+          </div>
+
+          <!-- Supported formats info -->
+          <div style="background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 24px;">
+            <div style="font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px;">Supported Model Types</div>
+            <div class="row g-2">
+              <div class="col-6">
+                <div style="display: flex; align-items: center; gap: 8px; font-size: 13px;">
+                  <span class="code-tag">.pkl</span> scikit-learn model
+                </div>
+              </div>
+              <div class="col-6">
+                <div style="display: flex; align-items: center; gap: 8px; font-size: 13px;">
+                  <span class="code-tag">.joblib</span> scikit-learn (joblib)
+                </div>
+              </div>
+              <div class="col-6">
+                <div style="display: flex; align-items: center; gap: 8px; font-size: 13px;">
+                  <span class="code-tag">.h5</span> TensorFlow/Keras
+                </div>
+              </div>
+              <div class="col-6">
+                <div style="display: flex; align-items: center; gap: 8px; font-size: 13px;">
+                  <span class="code-tag">.keras</span> Keras native format
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100" style="padding: 13px;">
+            <i class="bi bi-cloud-upload me-2"></i>Upload Model
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card mb-4">
+      <div class="card-header"><i class="bi bi-info-circle me-2" style="color: var(--accent);"></i>Upload Flow</div>
+      <div class="card-body">
+        <div style="position: relative; padding-left: 28px;">
+          {% for step, label, desc in upload_steps %}{% endfor %}
+          <div class="step-item" style="margin-bottom: 20px; position: relative;">
+            <div style="position: absolute; left: -28px; width: 22px; height: 22px; border-radius: 50%; background: rgba(0,212,255,0.15); border: 1px solid rgba(0,212,255,0.4); display: flex; align-items: center; justify-content: center; font-size: 10px; color: var(--accent); font-weight: 700;">1</div>
+            <div style="font-weight: 600; font-size: 14px;">Upload Model File</div>
+            <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">Your .pkl, .joblib, or .h5 file is stored securely</div>
+          </div>
+          <div style="position: absolute; left: -17px; top: 22px; width: 1px; height: calc(100% - 22px); background: linear-gradient(to bottom, rgba(0,212,255,0.3), transparent);"></div>
+          <div style="margin-bottom: 20px; position: relative;">
+            <div style="position: absolute; left: -28px; width: 22px; height: 22px; border-radius: 50%; background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.4); display: flex; align-items: center; justify-content: center; font-size: 10px; color: #f59e0b; font-weight: 700;">2</div>
+            <div style="font-weight: 600; font-size: 14px;">Analyze & Get Metrics</div>
+            <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">Accuracy, precision, recall, F1 + confusion matrix</div>
+          </div>
+          <div style="margin-bottom: 20px; position: relative;">
+            <div style="position: absolute; left: -28px; width: 22px; height: 22px; border-radius: 50%; background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.4); display: flex; align-items: center; justify-content: center; font-size: 10px; color: #10b981; font-weight: 700;">3</div>
+            <div style="font-weight: 600; font-size: 14px;">Deploy to SageMaker</div>
+            <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">Model uploaded to S3, SageMaker endpoint created</div>
+          </div>
+          <div style="position: relative;">
+            <div style="position: absolute; left: -28px; width: 22px; height: 22px; border-radius: 50%; background: rgba(124,58,237,0.15); border: 1px solid rgba(124,58,237,0.4); display: flex; align-items: center; justify-content: center; font-size: 10px; color: #a78bfa; font-weight: 700;">4</div>
+            <div style="font-weight: 600; font-size: 14px;">Live Endpoint Ready</div>
+            <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">Production endpoint URL for inference requests</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const dropzone = document.getElementById('dropzone');
+  const fileInput = document.getElementById('id_file');
+  const fileName = document.getElementById('file-name');
+
+  fileInput.addEventListener('change', function() {
+    if (this.files.length > 0) {
+      const name = this.files[0].name;
+      const size = (this.files[0].size / 1024 / 1024).toFixed(2);
+      fileName.style.display = 'block';
+      fileName.querySelector('span').textContent = `${name} (${size} MB)`;
+      dropzone.style.borderColor = '#10b981';
+      dropzone.style.background = 'rgba(16,185,129,0.05)';
+      document.getElementById('drop-label').innerHTML = `<span style="color: #10b981;">${name}</span>`;
+    }
+  });
+
+  dropzone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropzone.style.borderColor = 'var(--accent)';
+    dropzone.style.background = 'rgba(0,212,255,0.05)';
+  });
+  dropzone.addEventListener('dragleave', () => {
+    dropzone.style.borderColor = 'var(--border)';
+    dropzone.style.background = 'var(--bg-secondary)';
+  });
+  dropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    fileInput.files = e.dataTransfer.files;
+    fileInput.dispatchEvent(new Event('change'));
+  });
+</script>
+{% endblock %}

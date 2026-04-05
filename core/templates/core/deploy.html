@@ -1,0 +1,137 @@
+{% extends 'core/base.html' %}
+{% load core_tags %}
+{% block title %}Deploy — {{ model.name }}{% endblock %}
+{% block page_title %}Deploy to SageMaker{% endblock %}
+{% block topbar_actions %}
+  <a href="{% url 'model_detail' model.pk %}" class="btn btn-outline-accent btn-sm">
+    <i class="bi bi-arrow-left me-1"></i> Back to Model
+  </a>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header">
+        <i class="bi bi-lightning-charge me-2" style="color: #10b981;"></i>Deploy <strong>{{ model.name }}</strong> to AWS SageMaker
+      </div>
+      <div class="card-body" style="padding: 32px;">
+
+        <!-- Model summary -->
+        <div style="background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 28px;">
+          <div style="display: flex; align-items: center; gap: 14px;">
+            <div style="font-size: 32px;">🧠</div>
+            <div>
+              <div style="font-weight: 700; font-size: 16px;">{{ model.name }}</div>
+              <div style="font-size: 13px; color: var(--text-muted);">{{ model.file_type|upper }} Model</div>
+            </div>
+            {% if model.accuracy %}
+            <div style="margin-left: auto; text-align: right;">
+              <div class="mono" style="color: #10b981; font-size: 20px; font-weight: 700;">{{ model.accuracy|floatformat:1 }}%</div>
+              <div style="font-size: 11px; color: var(--text-muted);">Accuracy</div>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Deployment form -->
+        <form method="post" id="deploy-form">
+          {% csrf_token %}
+
+          <div class="mb-4">
+            <label class="form-label">Instance Type</label>
+            <select name="instance_type" class="form-select">
+              {% for val, label in instance_types %}
+              <option value="{{ val }}" {% if val == 'ml.t2.medium' %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+            <div class="form-text">Choose the compute instance for your SageMaker endpoint</div>
+          </div>
+
+          <!-- Deployment flow visualization -->
+          <div style="background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 28px;">
+            <div style="font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 16px;">Deployment Pipeline</div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <div style="text-align: center;">
+                <div style="width: 44px; height: 44px; border-radius: 50%; background: rgba(0,212,255,0.12); border: 1px solid rgba(0,212,255,0.3); display: flex; align-items: center; justify-content: center; font-size: 18px; margin: 0 auto 6px;">📁</div>
+                <div style="font-size: 10px; color: var(--text-muted);">Local File</div>
+              </div>
+              <div style="flex: 1; height: 1px; background: linear-gradient(90deg, rgba(0,212,255,0.5), rgba(0,212,255,0.1)); min-width: 20px;"></div>
+              <div style="text-align: center;">
+                <div style="width: 44px; height: 44px; border-radius: 50%; background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.3); display: flex; align-items: center; justify-content: center; font-size: 18px; margin: 0 auto 6px;">☁️</div>
+                <div style="font-size: 10px; color: var(--text-muted);">Amazon S3</div>
+              </div>
+              <div style="flex: 1; height: 1px; background: linear-gradient(90deg, rgba(245,158,11,0.5), rgba(16,185,129,0.1)); min-width: 20px;"></div>
+              <div style="text-align: center;">
+                <div style="width: 44px; height: 44px; border-radius: 50%; background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.3); display: flex; align-items: center; justify-content: center; font-size: 18px; margin: 0 auto 6px;">🚀</div>
+                <div style="font-size: 10px; color: var(--text-muted);">SageMaker</div>
+              </div>
+              <div style="flex: 1; height: 1px; background: linear-gradient(90deg, rgba(16,185,129,0.5), rgba(124,58,237,0.1)); min-width: 20px;"></div>
+              <div style="text-align: center;">
+                <div style="width: 44px; height: 44px; border-radius: 50%; background: rgba(124,58,237,0.12); border: 1px solid rgba(124,58,237,0.3); display: flex; align-items: center; justify-content: center; font-size: 18px; margin: 0 auto 6px;">⚡</div>
+                <div style="font-size: 10px; color: var(--text-muted);">Endpoint</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.25); border-radius: 10px; padding: 14px; margin-bottom: 24px;">
+            <div style="font-size: 13px; color: #f59e0b;">
+              <i class="bi bi-info-circle me-2"></i>
+              <strong>Note:</strong> Requires AWS credentials (Access Key, Secret Key, SageMaker IAM Role) configured as environment variables. Demo mode creates a simulated endpoint.
+            </div>
+          </div>
+
+          <div id="deploy-btn-area">
+            <button type="submit" class="btn btn-primary w-100" style="padding: 14px; font-size: 16px;">
+              <i class="bi bi-lightning-charge me-2"></i>Deploy to SageMaker
+            </button>
+          </div>
+          <div id="deploying-area" style="display: none; text-align: center; padding: 20px;">
+            <div class="spinner-border" style="color: #10b981; width: 40px; height: 40px;"></div>
+            <p style="margin-top: 16px; color: var(--text-secondary);">Uploading to S3 and creating SageMaker endpoint…</p>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card mb-4">
+      <div class="card-header"><i class="bi bi-hdd-rack me-2" style="color: var(--accent);"></i>Instance Guide</div>
+      <div class="card-body">
+        <div style="space-y: 12px;">
+          {% for val, label in instance_types %}
+          <div style="background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 8px;">
+            <div style="display: flex; gap: 8px; align-items: flex-start;">
+              <span class="code-tag">{{ val }}</span>
+              <div>
+                <div style="font-size: 12px; color: var(--text-muted);">{{ label }}</div>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><i class="bi bi-gear me-2" style="color: var(--accent);"></i>Environment Variables</div>
+      <div class="card-body">
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 14px;">Configure these before deploying to AWS:</p>
+        {% for var in "AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_DEFAULT_REGION,AWS_S3_BUCKET,SAGEMAKER_ROLE_ARN"|split:"," %}
+        <div class="code-tag" style="display: block; margin-bottom: 6px;">{{ var }}</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.getElementById('deploy-form').addEventListener('submit', function() {
+    document.getElementById('deploy-btn-area').style.display = 'none';
+    document.getElementById('deploying-area').style.display = 'block';
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,197 @@
+{% extends 'core/base.html' %}
+{% block title %}Admin Panel — MLDeploy{% endblock %}
+{% block page_title %}Admin Panel{% endblock %}
+{% block topbar_actions %}
+  <a href="/admin/" class="btn btn-outline-accent btn-sm">
+    <i class="bi bi-gear me-1"></i> Django Admin
+  </a>
+{% endblock %}
+
+{% block content %}
+<!-- Admin Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-icon" style="background: rgba(0,212,255,0.1); color: var(--accent);">
+        <i class="bi bi-people"></i>
+      </div>
+      <div class="stat-label">Total Users</div>
+      <div class="stat-value" style="color: var(--accent);">{{ total_users }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-icon" style="background: rgba(124,58,237,0.1); color: #a78bfa;">
+        <i class="bi bi-cpu"></i>
+      </div>
+      <div class="stat-label">Total Models</div>
+      <div class="stat-value" style="color: #a78bfa;">{{ total_models }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-icon" style="background: rgba(245,158,11,0.1); color: #f59e0b;">
+        <i class="bi bi-lightning-charge"></i>
+      </div>
+      <div class="stat-label">Deployments</div>
+      <div class="stat-value" style="color: #f59e0b;">{{ total_deployments }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-icon" style="background: rgba(16,185,129,0.1); color: #10b981;">
+        <i class="bi bi-broadcast"></i>
+      </div>
+      <div class="stat-label">Active Endpoints</div>
+      <div class="stat-value" style="color: #10b981;">{{ active_endpoints }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- All Models -->
+  <div class="col-lg-8">
+    <div class="card mb-4">
+      <div class="card-header">
+        <i class="bi bi-cpu me-2" style="color: var(--accent);"></i>All Models (System-wide)
+      </div>
+      <div class="card-body" style="padding: 0;">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>User</th>
+              <th>Status</th>
+              <th>Accuracy</th>
+              <th>Uploaded</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in all_models %}
+            <tr>
+              <td>
+                <a href="{% url 'model_detail' m.pk %}" style="color: var(--text-primary); text-decoration: none; font-weight: 600;">{{ m.name }}</a>
+                <div class="mono" style="font-size: 11px; color: var(--text-muted);">{{ m.file_type|upper }}</div>
+              </td>
+              <td>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <div style="width: 26px; height: 26px; border-radius: 6px; background: linear-gradient(135deg, var(--accent2), var(--accent)); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: white;">
+                    {{ m.user.username.0|upper }}
+                  </div>
+                  <span style="font-size: 13px;">{{ m.user.username }}</span>
+                </div>
+              </td>
+              <td><span class="badge-status badge-{{ m.status }}">{{ m.get_status_display }}</span></td>
+              <td>
+                {% if m.accuracy %}
+                <span class="mono" style="color: #10b981; font-size: 13px;">{{ m.accuracy|floatformat:2 }}%</span>
+                {% else %}<span style="color: var(--text-muted);">—</span>{% endif %}
+              </td>
+              <td style="color: var(--text-muted); font-size: 12px;">{{ m.uploaded_at|date:"M d, Y" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 32px;">No models in system</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- All Deployments -->
+    <div class="card">
+      <div class="card-header">
+        <i class="bi bi-lightning-charge me-2" style="color: #10b981;"></i>All Deployments
+      </div>
+      <div class="card-body" style="padding: 0;">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Endpoint</th>
+              <th>Model</th>
+              <th>User</th>
+              <th>Status</th>
+              <th>Instance</th>
+              <th>Deployed</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for dep in all_deployments %}
+            <tr>
+              <td class="mono" style="font-size: 12px; color: var(--accent);">{{ dep.endpoint_name }}</td>
+              <td style="font-size: 13px; font-weight: 600;">{{ dep.model.name }}</td>
+              <td style="font-size: 13px;">{{ dep.model.user.username }}</td>
+              <td><span class="badge-status badge-{{ dep.status }}">{{ dep.status }}</span></td>
+              <td><span class="code-tag">{{ dep.instance_type }}</span></td>
+              <td style="font-size: 12px; color: var(--text-muted);">{{ dep.deployed_at|timesince }} ago</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 32px;">No deployments yet</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Users + Activity -->
+  <div class="col-lg-4">
+    <!-- Users -->
+    <div class="card mb-4">
+      <div class="card-header">
+        <i class="bi bi-people me-2" style="color: var(--accent);"></i>Registered Users
+      </div>
+      <div class="card-body" style="padding: 12px;">
+        {% for u in all_users %}
+        <div style="display: flex; align-items: center; gap: 12px; padding: 10px; background: var(--bg-secondary); border-radius: 8px; margin-bottom: 8px;">
+          <div style="width: 36px; height: 36px; border-radius: 8px; background: linear-gradient(135deg, {% if u.is_staff %}var(--accent), var(--accent2){% else %}#334155, #475569{% endif %}); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: white; flex-shrink: 0;">
+            {{ u.username.0|upper }}
+          </div>
+          <div style="flex: 1; min-width: 0;">
+            <div style="font-weight: 600; font-size: 13px;">{{ u.username }}</div>
+            <div style="font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ u.email|default:"No email" }}</div>
+          </div>
+          <div>
+            {% if u.is_staff %}
+            <span class="badge-status" style="background: rgba(0,212,255,0.1); color: var(--accent);">Admin</span>
+            {% else %}
+            <span class="badge-status" style="background: rgba(148,163,184,0.1); color: #94a3b8;">User</span>
+            {% endif %}
+          </div>
+        </div>
+        {% empty %}
+        <div style="text-align: center; padding: 20px; color: var(--text-muted); font-size: 13px;">No users yet</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- System Activity -->
+    <div class="card">
+      <div class="card-header">
+        <i class="bi bi-activity me-2" style="color: var(--accent);"></i>System Activity Log
+      </div>
+      <div class="card-body" style="padding: 12px; max-height: 420px; overflow-y: auto;">
+        {% for act in all_activity %}
+        <div class="activity-item">
+          <div class="activity-dot" style="
+            {% if act.action == 'upload' %}background: rgba(0,212,255,0.12); color: #00d4ff;
+            {% elif act.action == 'analyze' %}background: rgba(245,158,11,0.12); color: #f59e0b;
+            {% elif act.action == 'deploy' %}background: rgba(16,185,129,0.12); color: #10b981;
+            {% elif act.action == 'delete' %}background: rgba(239,68,68,0.12); color: #ef4444;
+            {% else %}background: rgba(148,163,184,0.12); color: #94a3b8;{% endif %}">
+            <i class="bi bi-{% if act.action == 'upload' %}cloud-upload{% elif act.action == 'analyze' %}graph-up{% elif act.action == 'deploy' %}lightning{% elif act.action == 'delete' %}trash{% else %}person{% endif %}" style="font-size: 12px;"></i>
+          </div>
+          <div style="flex: 1; min-width: 0;">
+            <div class="activity-text" style="font-size: 12px;">
+              <strong>{{ act.user.username }}</strong> — {{ act.description|truncatechars:60 }}
+            </div>
+            <div class="activity-time">{{ act.timestamp|timesince }} ago</div>
+          </div>
+        </div>
+        {% empty %}
+        <div style="text-align: center; padding: 20px; color: var(--text-muted); font-size: 13px;">No activity logged</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
